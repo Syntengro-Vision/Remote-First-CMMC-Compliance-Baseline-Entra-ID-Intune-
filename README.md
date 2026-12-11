@@ -1,42 +1,57 @@
-Author: Alejandro Cortez
-Role: Systems Administrator | Security & AI
-Project Date: April 2026
+# Remote-First CMMC Compliance Baseline (Entra ID + Intune)
 
+![Microsoft Entra ID](https://img.shields.io/badge/Microsoft%20Entra%20ID-0078D4?style=flat-square&logo=microsoftazure&logoColor=white) ![Microsoft Intune](https://img.shields.io/badge/Microsoft%20Intune-0078D4?style=flat-square) ![Conditional Access](https://img.shields.io/badge/Conditional%20Access-0078D4?style=flat-square) ![KQL](https://img.shields.io/badge/KQL-0078D4?style=flat-square) ![CMMC Level 2](https://img.shields.io/badge/CMMC%20Level%202-2E3440?style=flat-square)
 
-Project Overview
-This repository contains the architecture and implementation logic for a CMMC Level 2-aligned security baseline. It is designed specifically for remote-first organizations utilizing Microsoft Entra ID and Intune to manage a distributed workforce of government consultants.
+A **CMMC Level 2-aligned security baseline** for remote-first organizations that manage a distributed workforce with Microsoft Entra ID and Intune.
 
-The core objective is to move away from "static" security (constant prompts and instant lockouts) towards "Risk-Based" Identity Protection and Adaptive Device Compliance.
+The goal is to move away from static security, with constant prompts and instant lockouts, toward **risk-based identity protection** and **adaptive device compliance**.
 
-Architecture Components
-1. Identity Protection (Conditional Access)
-Consolidated 10+ legacy/conflicting policies into a streamlined "Core Four" logic stack.
+## Architecture
 
-CA004 (Risk-Based MFA): Automated remediation. Triggers mandatory password reset and MFA only when User Risk or Sign-in Risk is flagged as Medium/High.
+### 1. Identity protection (Conditional Access)
 
-CISA-Admins (Phish-Resistant): Enforces FIDO2 (YubiKey) or Windows Hello for Business for privileged accounts. Currently in Report-Only for telemetry gathering.
+I consolidated 10+ legacy and conflicting policies into a streamlined **"Core Four"** policy stack.
 
-Perimeter Defense: Integrated Named Locations to block verified malicious IPs and unauthorized Geo-locations.
+| Policy | Behavior |
+|---|---|
+| **CA004: Risk-based MFA** | Automated remediation. It requires a password reset and MFA only when user risk or sign-in risk is *Medium* or *High*. |
+| **Phishing-resistant MFA for admins** | Enforces FIDO2 security keys or Windows Hello for Business on privileged accounts. Deployed in *Report-only* first to gather telemetry. |
+| **Perimeter defense** | Named locations block known-malicious IPs and unauthorized geographies. |
 
-2. Endpoint Compliance (Microsoft Intune)
-Established a hardware-rooted trust model for all remote Windows endpoints.
+### 2. Endpoint compliance (Intune)
 
-Hardware Requirements: TPM 2.0, Secure Boot, and BitLocker (keys escrowed to Entra ID).
+A hardware-rooted trust model for every remote Windows endpoint:
 
-OS Baseline: Minimum Windows 11 (22H2) to ensure modern security patch support.
+- **Hardware:** TPM 2.0, Secure Boot and BitLocker, with recovery keys escrowed to Entra ID
+- **OS baseline:** Windows 11 22H2 or later
+- **"Warn &amp; remediate":** a 30-day grace period for non-compliance keeps people productive while giving the security team full visibility into the patching "nudge" list
 
-The "Warn & Remediate" Logic: Implemented a 30-day Grace Period for non-compliance. This allows consultants to maintain productivity while providing the security team with 100% visibility into the "Nudge" list for patching.
+## Monitoring
 
-Implementation Logic
-Code snippet
-// Audit Query: Monitor 'Report-Only' Phishing-Resistant MFA failures
+Watch report-only phishing-resistant MFA results before enforcement:
+
+```kusto
+// Monitor 'Report-only' phishing-resistant MFA failures
 SigninLogs
 | where ConditionalAccessStatus == "reportOnlyFailure"
 | where ConditionalAccessPolicies has "CISA-PhishingResistentMFA-Admins"
 | project TimeGenerated, UserPrincipalName, IPAddress, ResultDetails
-Key Benefits
-Zero-Day Productivity: Eliminates "instant-brick" lockouts for remote users.
+```
 
-Reduced Helpdesk Overhead: Automated password resets for phished accounts via Entra ID P2 Identity Protection.
+## Outcomes
 
-Audit Readiness: Provides a clear, documented path for CMMC auditors to verify identity and encryption controls.
+- **No "instant-brick" lockouts** for remote users
+- **Lower help-desk load:** compromised accounts self-remediate through Entra ID P2 Identity Protection
+- **Audit readiness:** a documented path for CMMC assessors to verify identity and encryption controls
+
+## Compliance mapping
+
+| Control | How it's addressed |
+|---|---|
+| IA.L2-3.5.3: Multifactor authentication | Risk-based MFA; phishing-resistant MFA for privileged roles |
+| AC.L2-3.1.1: Authorized access control | Conditional Access with named locations |
+| SC.L2-3.13.16: Protect CUI at rest | BitLocker enforced through Intune compliance |
+
+---
+
+<sub>Built by <b>Alejandro (Alex) Cortez</b> · Founder &amp; Chief Solutions Architect, <a href="https://syntengrovision.com">Syntengro Vision</a> · San Diego, CA</sub>
